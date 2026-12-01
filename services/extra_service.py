@@ -6,7 +6,9 @@ from schemas.extra_schemas import (
     ReviewCreate, ReviewResponse,
     TravelHistoryCreate, TravelHistoryResponse,
     FollowerResponse,
-    NotificationResponse
+    NotificationResponse,
+    RouteLikeStatus,
+    LikedRouteResponse,
 )
 
 class ExtraService:
@@ -57,6 +59,49 @@ class ExtraService:
                 user_name=user.name if user else None
             ))
         return res
+
+    # Route likes
+    def like_route(self, route_id: int, user_id: int) -> RouteLikeStatus:
+        if not self.route_repo.get_by_id(route_id):
+            raise LookupError("Ruta no encontrada")
+        if not self.user_repo.get_by_id(user_id):
+            raise LookupError("Usuario no encontrado")
+
+        self.repo.like_route(user_id, route_id)
+        return self.get_route_like_status(route_id, user_id)
+
+    def unlike_route(self, route_id: int, user_id: int) -> RouteLikeStatus:
+        if not self.route_repo.get_by_id(route_id):
+            raise LookupError("Ruta no encontrada")
+        if not self.user_repo.get_by_id(user_id):
+            raise LookupError("Usuario no encontrado")
+
+        self.repo.unlike_route(user_id, route_id)
+        return self.get_route_like_status(route_id, user_id)
+
+    def get_route_like_status(self, route_id: int, user_id: int) -> RouteLikeStatus:
+        if not self.route_repo.get_by_id(route_id):
+            raise LookupError("Ruta no encontrada")
+        if not self.user_repo.get_by_id(user_id):
+            raise LookupError("Usuario no encontrado")
+        return RouteLikeStatus(
+            user_id=user_id,
+            route_id=route_id,
+            liked=self.repo.has_liked_route(user_id, route_id),
+            likes_count=self.repo.count_route_likes(route_id),
+        )
+
+    def list_liked_routes(self, user_id: int):
+        if not self.user_repo.get_by_id(user_id):
+            raise LookupError("Usuario no encontrado")
+        return [
+            LikedRouteResponse(
+                route_id=like.route_id,
+                title=like.route.title,
+                liked_at=like.created_at,
+            )
+            for like in self.repo.get_liked_routes(user_id)
+        ]
 
     # Travel History
     def complete_trip(self, user_id: int, data: TravelHistoryCreate):

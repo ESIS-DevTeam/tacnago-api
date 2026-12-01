@@ -6,6 +6,36 @@ def run_social_tests(client: ApiClient, reporter: TestReporter, user_id: int, ro
     module = "Social & Comunidad"
     print(f"\n--- Ejecutando Pruebas de {module} ---")
 
+    # --- Likes de rutas ---
+    status, like_res, latency = client.post(
+        f"/api/v1/routes/{route_id}/likes",
+        params={"user_id": user_id}
+    )
+    success = status == 200 and like_res.get("liked") is True
+    reporter.log_result(module, f"POST /api/v1/routes/{route_id}/likes", "POST", 200, status, latency, success)
+
+    status, duplicate_like, latency = client.post(
+        f"/api/v1/routes/{route_id}/likes",
+        params={"user_id": user_id}
+    )
+    success = (
+        status == 200
+        and duplicate_like.get("liked") is True
+        and duplicate_like.get("likes_count") == like_res.get("likes_count")
+    )
+    reporter.log_result(module, "POST like duplicado (sin duplicar)", "POST", 200, status, latency, success)
+
+    status, liked_routes, latency = client.get(f"/api/v1/users/{user_id}/likes")
+    success = status == 200 and any(item.get("route_id") == route_id for item in liked_routes)
+    reporter.log_result(module, f"GET /api/v1/users/{user_id}/likes", "GET", 200, status, latency, success)
+
+    status, unlike_res, latency = client.delete(
+        f"/api/v1/routes/{route_id}/likes",
+        params={"user_id": user_id}
+    )
+    success = status == 200 and unlike_res.get("liked") is False
+    reporter.log_result(module, f"DELETE /api/v1/routes/{route_id}/likes", "DELETE", 200, status, latency, success)
+
     # --- 1. Reseñas (Reviews) ---
     review_payload = {
         "rating": 5,

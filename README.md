@@ -76,6 +76,17 @@ Con el servidor iniciado:
 - Swagger UI: `http://127.0.0.1:8000/docs`
 - ReDoc: `http://127.0.0.1:8000/redoc`
 
+### Me gusta en rutas
+
+Cada usuario puede guardar un "me gusta" por ruta. La asociación se persiste en
+`route_likes`, con una restricción única por `user_id` y `route_id`. Ejecuta
+`python database.py` para crear la tabla en una base de datos existente.
+
+- `POST /api/v1/routes/{route_id}/likes?user_id={user_id}`: registra el like; es seguro repetirlo.
+- `DELETE /api/v1/routes/{route_id}/likes?user_id={user_id}`: quita el like.
+- `GET /api/v1/routes/{route_id}/likes?user_id={user_id}`: devuelve si ese usuario dio like y el total.
+- `GET /api/v1/users/{user_id}/likes`: lista las rutas que le gustan al usuario.
+
 ## Estructura del proyecto
 
 ```text

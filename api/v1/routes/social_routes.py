@@ -7,7 +7,9 @@ from schemas.extra_schemas import (
     ReviewCreate, ReviewResponse,
     TravelHistoryCreate, TravelHistoryResponse,
     FollowerCreate, FollowerResponse,
-    NotificationResponse
+    NotificationResponse,
+    RouteLikeStatus,
+    LikedRouteResponse,
 )
 from services.extra_service import ExtraService
 
@@ -22,6 +24,50 @@ def get_db():
 
 def get_extra_service(db: Session = Depends(get_db)) -> ExtraService:
     return ExtraService(db)
+
+# --- Likes de rutas ---
+@router.post("/routes/{route_id}/likes", response_model=RouteLikeStatus, tags=["Me gusta"])
+def like_route(
+    route_id: int,
+    user_id: int = Query(...),
+    service: ExtraService = Depends(get_extra_service)
+):
+    try:
+        return service.like_route(route_id, user_id)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+@router.delete("/routes/{route_id}/likes", response_model=RouteLikeStatus, tags=["Me gusta"])
+def unlike_route(
+    route_id: int,
+    user_id: int = Query(...),
+    service: ExtraService = Depends(get_extra_service)
+):
+    try:
+        return service.unlike_route(route_id, user_id)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+@router.get("/routes/{route_id}/likes", response_model=RouteLikeStatus, tags=["Me gusta"])
+def get_route_like_status(
+    route_id: int,
+    user_id: int = Query(...),
+    service: ExtraService = Depends(get_extra_service)
+):
+    try:
+        return service.get_route_like_status(route_id, user_id)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+@router.get("/users/{user_id}/likes", response_model=List[LikedRouteResponse], tags=["Me gusta"])
+def get_user_liked_routes(
+    user_id: int,
+    service: ExtraService = Depends(get_extra_service)
+):
+    try:
+        return service.list_liked_routes(user_id)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
 
 # --- Reviews ---
 @router.post("/routes/{route_id}/reviews", response_model=ReviewResponse, tags=["Reseñas"])

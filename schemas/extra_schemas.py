@@ -19,6 +19,19 @@ class ReviewResponse(ReviewBase):
         from_attributes = True
 
 
+class RouteLikeStatus(BaseModel):
+    user_id: int
+    route_id: int
+    liked: bool
+    likes_count: int
+
+
+class LikedRouteResponse(BaseModel):
+    route_id: int
+    title: str
+    liked_at: datetime
+
+
 class TravelHistoryBase(BaseModel):
     route_id: Optional[int] = None
     fare: Optional[float] = None

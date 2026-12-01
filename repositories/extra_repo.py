@@ -4,6 +4,9 @@ from db.models.review import Review
 from db.models.travel_history import TravelHistory
 from db.models.follower import Follower
 from db.models.notification import Notification
+from db.models.route_like import RouteLike
+from db.models.route import Route
+from sqlalchemy.exc import IntegrityError
 
 class ExtraRepository:
     def __init__(self, db: Session):
@@ -19,6 +22,53 @@ class ExtraRepository:
 
     def get_reviews_by_route(self, route_id: int) -> List[Review]:
         return self.db.query(Review).filter(Review.route_id == route_id).all()
+
+    # --- Likes de rutas ---
+    def like_route(self, user_id: int, route_id: int) -> RouteLike:
+        existing = self.db.query(RouteLike).filter_by(user_id=user_id, route_id=route_id).first()
+        if existing:
+            return existing
+
+        route_like = RouteLike(user_id=user_id, route_id=route_id)
+        self.db.add(route_like)
+        try:
+            self.db.commit()
+        except IntegrityError:
+            self.db.rollback()
+            existing = self.db.query(RouteLike).filter_by(user_id=user_id, route_id=route_id).first()
+            if existing:
+                return existing
+            raise
+        self.db.refresh(route_like)
+        return route_like
+
+    def unlike_route(self, user_id: int, route_id: int) -> bool:
+        route_like = self.db.query(RouteLike).filter_by(user_id=user_id, route_id=route_id).first()
+        if not route_like:
+            return False
+        self.db.delete(route_like)
+        self.db.commit()
+        return True
+
+    def has_liked_route(self, user_id: int, route_id: int) -> bool:
+        return (
+            self.db.query(RouteLike.id)
+            .filter_by(user_id=user_id, route_id=route_id)
+            .first()
+            is not None
+        )
+
+    def count_route_likes(self, route_id: int) -> int:
+        return self.db.query(RouteLike).filter_by(route_id=route_id).count()
+
+    def get_liked_routes(self, user_id: int) -> List[RouteLike]:
+        return (
+            self.db.query(RouteLike)
+            .join(Route)
+            .filter(RouteLike.user_id == user_id)
+            .order_by(RouteLike.created_at.desc())
+            .all()
+        )
 
     # --- Historial ---
     def create_travel_history(self, user_id: int, route_id: Optional[int], fare: Optional[float]) -> TravelHistory:
