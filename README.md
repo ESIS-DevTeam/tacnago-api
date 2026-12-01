@@ -106,6 +106,7 @@ python -m scripts.run_tests
 
 # Probar un módulo específico
 python -m scripts.run_tests --module routes
+python -m scripts.run_tests --module pois
 python -m scripts.run_tests --module users
 python -m scripts.run_tests --module categories
 python -m scripts.run_tests --module social

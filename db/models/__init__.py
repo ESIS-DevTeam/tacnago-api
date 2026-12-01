@@ -1,5 +1,6 @@
 from db.models.user import User
 from db.models.category import Category
+from db.models.poi import POI
 from db.models.route import Route
 from db.models.route_point import RoutePoint
 from db.models.review import Review

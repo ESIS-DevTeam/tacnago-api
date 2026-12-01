@@ -10,3 +10,4 @@ class Category(Base):
     description = Column(String, nullable=True)
 
     routes = relationship("Route", back_populates="category")
+    pois = relationship("POI", back_populates="category")
