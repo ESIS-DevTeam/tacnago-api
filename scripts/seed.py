@@ -5,6 +5,8 @@ from db.models.poi import POI
 from db.models.user import User
 from db.models.route import Route
 from db.models.route_point import RoutePoint
+from db.models.route_like import RouteLike
+from db.models.route_save import RouteSave
 import db.models
 
 
@@ -206,7 +208,33 @@ def seed_data():
                 )
             db.commit()
 
-        print("✅ Datos semilla cargados con éxito")
+        # 5. Agregar likes y rutas guardadas de ejemplo sin duplicar registros
+        likes_added = 0
+        saves_added = 0
+        for route in (route_1, route_2):
+            existing_like = (
+                db.query(RouteLike)
+                .filter_by(user_id=demo_user.id, route_id=route.id)
+                .first()
+            )
+            if not existing_like:
+                db.add(RouteLike(user_id=demo_user.id, route_id=route.id))
+                likes_added += 1
+
+            existing_save = (
+                db.query(RouteSave)
+                .filter_by(user_id=demo_user.id, route_id=route.id)
+                .first()
+            )
+            if not existing_save:
+                db.add(RouteSave(user_id=demo_user.id, route_id=route.id))
+                saves_added += 1
+        db.commit()
+
+        print(
+            "✅ Datos semilla cargados con éxito "
+            f"(likes nuevos: {likes_added}, rutas guardadas nuevas: {saves_added})"
+        )
     finally:
         db.close()
 

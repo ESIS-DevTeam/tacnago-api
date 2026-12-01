@@ -36,6 +36,40 @@ def run_social_tests(client: ApiClient, reporter: TestReporter, user_id: int, ro
     success = status == 200 and unlike_res.get("liked") is False
     reporter.log_result(module, f"DELETE /api/v1/routes/{route_id}/likes", "DELETE", 200, status, latency, success)
 
+    # --- Rutas guardadas ---
+    status, save_res, latency = client.post(
+        f"/api/v1/routes/{route_id}/saved",
+        params={"user_id": user_id}
+    )
+    success = status == 200 and save_res.get("saved") is True
+    reporter.log_result(module, f"POST /api/v1/routes/{route_id}/saved", "POST", 200, status, latency, success)
+
+    status, duplicate_save, latency = client.post(
+        f"/api/v1/routes/{route_id}/saved",
+        params={"user_id": user_id}
+    )
+    success = status == 200 and duplicate_save.get("saved") is True
+    reporter.log_result(module, "POST guardado duplicado (sin duplicar)", "POST", 200, status, latency, success)
+    status, saved_routes, latency = client.get(f"/api/v1/users/{user_id}/saved-routes")
+    success = status == 200 and any(
+        item.get("route", {}).get("id") == route_id for item in saved_routes
+    )
+    reporter.log_result(module, f"GET /api/v1/users/{user_id}/saved-routes", "GET", 200, status, latency, success)
+
+    status, save_status, latency = client.get(
+        f"/api/v1/routes/{route_id}/saved",
+        params={"user_id": user_id}
+    )
+    success = status == 200 and save_status.get("saved") is True
+    reporter.log_result(module, f"GET /api/v1/routes/{route_id}/saved", "GET", 200, status, latency, success)
+
+    status, unsave_res, latency = client.delete(
+        f"/api/v1/routes/{route_id}/saved",
+        params={"user_id": user_id}
+    )
+    success = status == 200 and unsave_res.get("saved") is False
+    reporter.log_result(module, f"DELETE /api/v1/routes/{route_id}/saved", "DELETE", 200, status, latency, success)
+
     # --- 1. Reseñas (Reviews) ---
     review_payload = {
         "rating": 5,

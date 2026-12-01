@@ -25,5 +25,6 @@ class Route(Base):
     points = relationship("RoutePoint", back_populates="route", cascade="all, delete-orphan", order_by="RoutePoint.order")
     reviews = relationship("Review", back_populates="route", cascade="all, delete-orphan")
     likes = relationship("RouteLike", back_populates="route", cascade="all, delete-orphan")
+    saves = relationship("RouteSave", back_populates="route", cascade="all, delete-orphan")
     travel_records = relationship("TravelHistory", back_populates="route")
     notifications = relationship("Notification", back_populates="route")

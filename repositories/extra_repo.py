@@ -5,6 +5,7 @@ from db.models.travel_history import TravelHistory
 from db.models.follower import Follower
 from db.models.notification import Notification
 from db.models.route_like import RouteLike
+from db.models.route_save import RouteSave
 from db.models.route import Route
 from sqlalchemy.exc import IntegrityError
 
@@ -67,6 +68,50 @@ class ExtraRepository:
             .join(Route)
             .filter(RouteLike.user_id == user_id)
             .order_by(RouteLike.created_at.desc())
+            .all()
+        )
+
+    # --- Rutas guardadas ---
+    def save_route(self, user_id: int, route_id: int) -> RouteSave:
+        existing = self.db.query(RouteSave).filter_by(user_id=user_id, route_id=route_id).first()
+        if existing:
+            return existing
+
+        route_save = RouteSave(user_id=user_id, route_id=route_id)
+        self.db.add(route_save)
+        try:
+            self.db.commit()
+        except IntegrityError:
+            self.db.rollback()
+            existing = self.db.query(RouteSave).filter_by(user_id=user_id, route_id=route_id).first()
+            if existing:
+                return existing
+            raise
+        self.db.refresh(route_save)
+        return route_save
+
+    def unsave_route(self, user_id: int, route_id: int) -> bool:
+        route_save = self.db.query(RouteSave).filter_by(user_id=user_id, route_id=route_id).first()
+        if not route_save:
+            return False
+        self.db.delete(route_save)
+        self.db.commit()
+        return True
+
+    def has_saved_route(self, user_id: int, route_id: int) -> bool:
+        return (
+            self.db.query(RouteSave.id)
+            .filter_by(user_id=user_id, route_id=route_id)
+            .first()
+            is not None
+        )
+
+    def get_saved_routes(self, user_id: int) -> List[RouteSave]:
+        return (
+            self.db.query(RouteSave)
+            .join(Route)
+            .filter(RouteSave.user_id == user_id)
+            .order_by(RouteSave.created_at.desc())
             .all()
         )
 

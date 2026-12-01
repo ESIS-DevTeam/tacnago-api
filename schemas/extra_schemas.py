@@ -1,6 +1,7 @@
 from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime
+from schemas.route import RouteResponse
 
 class ReviewBase(BaseModel):
     rating: int
@@ -30,6 +31,17 @@ class LikedRouteResponse(BaseModel):
     route_id: int
     title: str
     liked_at: datetime
+
+
+class RouteSaveStatus(BaseModel):
+    user_id: int
+    route_id: int
+    saved: bool
+
+
+class SavedRouteResponse(BaseModel):
+    route: RouteResponse
+    saved_at: datetime
 
 
 class TravelHistoryBase(BaseModel):

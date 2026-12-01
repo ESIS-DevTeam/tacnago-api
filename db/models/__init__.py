@@ -5,6 +5,7 @@ from db.models.route import Route
 from db.models.route_point import RoutePoint
 from db.models.review import Review
 from db.models.route_like import RouteLike
+from db.models.route_save import RouteSave
 from db.models.travel_history import TravelHistory
 from db.models.follower import Follower
 from db.models.notification import Notification

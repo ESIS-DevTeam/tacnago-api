@@ -10,6 +10,8 @@ from schemas.extra_schemas import (
     NotificationResponse,
     RouteLikeStatus,
     LikedRouteResponse,
+    RouteSaveStatus,
+    SavedRouteResponse,
 )
 from services.extra_service import ExtraService
 
@@ -66,6 +68,50 @@ def get_user_liked_routes(
 ):
     try:
         return service.list_liked_routes(user_id)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+# --- Rutas guardadas ---
+@router.post("/routes/{route_id}/saved", response_model=RouteSaveStatus, tags=["Rutas guardadas"])
+def save_route(
+    route_id: int,
+    user_id: int = Query(...),
+    service: ExtraService = Depends(get_extra_service)
+):
+    try:
+        return service.save_route(route_id, user_id)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+@router.delete("/routes/{route_id}/saved", response_model=RouteSaveStatus, tags=["Rutas guardadas"])
+def unsave_route(
+    route_id: int,
+    user_id: int = Query(...),
+    service: ExtraService = Depends(get_extra_service)
+):
+    try:
+        return service.unsave_route(route_id, user_id)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+@router.get("/routes/{route_id}/saved", response_model=RouteSaveStatus, tags=["Rutas guardadas"])
+def get_route_save_status(
+    route_id: int,
+    user_id: int = Query(...),
+    service: ExtraService = Depends(get_extra_service)
+):
+    try:
+        return service.get_route_save_status(route_id, user_id)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+@router.get("/users/{user_id}/saved-routes", response_model=List[SavedRouteResponse], tags=["Rutas guardadas"])
+def get_user_saved_routes(
+    user_id: int,
+    service: ExtraService = Depends(get_extra_service)
+):
+    try:
+        return service.list_saved_routes(user_id)
     except LookupError as e:
         raise HTTPException(status_code=404, detail=str(e))
 

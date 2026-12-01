@@ -16,6 +16,7 @@ class User(Base):
     routes = relationship("Route", back_populates="creator")
     reviews = relationship("Review", back_populates="user")
     route_likes = relationship("RouteLike", back_populates="user", cascade="all, delete-orphan")
+    saved_routes = relationship("RouteSave", back_populates="user", cascade="all, delete-orphan")
     travel_history = relationship("TravelHistory", back_populates="user")
     notifications = relationship("Notification", back_populates="user", foreign_keys="Notification.user_id")
     following = relationship("Follower", back_populates="follower", foreign_keys="Follower.follower_id")

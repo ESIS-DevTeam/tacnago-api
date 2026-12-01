@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 from repositories.extra_repo import ExtraRepository
 from repositories.route_repo import RouteRepository
 from repositories.user_repo import UserRepository
+from services.route_service import RouteService
 from schemas.extra_schemas import (
     ReviewCreate, ReviewResponse,
     TravelHistoryCreate, TravelHistoryResponse,
@@ -9,12 +10,15 @@ from schemas.extra_schemas import (
     NotificationResponse,
     RouteLikeStatus,
     LikedRouteResponse,
+    RouteSaveStatus,
+    SavedRouteResponse,
 )
 
 class ExtraService:
     def __init__(self, db: Session):
         self.repo = ExtraRepository(db)
         self.route_repo = RouteRepository(db)
+        self.route_service = RouteService(db)
         self.user_repo = UserRepository(db)
         self.db = db
 
@@ -102,6 +106,42 @@ class ExtraService:
             )
             for like in self.repo.get_liked_routes(user_id)
         ]
+
+    # Saved routes
+    def save_route(self, route_id: int, user_id: int) -> RouteSaveStatus:
+        self._validate_route_save_owner(route_id, user_id)
+        self.repo.save_route(user_id, route_id)
+        return RouteSaveStatus(user_id=user_id, route_id=route_id, saved=True)
+
+    def unsave_route(self, route_id: int, user_id: int) -> RouteSaveStatus:
+        self._validate_route_save_owner(route_id, user_id)
+        self.repo.unsave_route(user_id, route_id)
+        return RouteSaveStatus(user_id=user_id, route_id=route_id, saved=False)
+
+    def get_route_save_status(self, route_id: int, user_id: int) -> RouteSaveStatus:
+        self._validate_route_save_owner(route_id, user_id)
+        return RouteSaveStatus(
+            user_id=user_id,
+            route_id=route_id,
+            saved=self.repo.has_saved_route(user_id, route_id),
+        )
+
+    def list_saved_routes(self, user_id: int):
+        if not self.user_repo.get_by_id(user_id):
+            raise LookupError("Usuario no encontrado")
+        return [
+            SavedRouteResponse(
+                route=self.route_service.get_by_id(save.route_id),
+                saved_at=save.created_at,
+            )
+            for save in self.repo.get_saved_routes(user_id)
+        ]
+
+    def _validate_route_save_owner(self, route_id: int, user_id: int):
+        if not self.route_repo.get_by_id(route_id):
+            raise LookupError("Ruta no encontrada")
+        if not self.user_repo.get_by_id(user_id):
+            raise LookupError("Usuario no encontrado")
 
     # Travel History
     def complete_trip(self, user_id: int, data: TravelHistoryCreate):
