@@ -91,6 +91,70 @@ def seed_data():
                 "Museo Ferroviario Nacional de Tacna en la histórica estación Tacna-Arica",
                 "Av. 2 de Mayo con Calle Gregorio Albarracín",
             ),
+            (
+                "Catedral de Tacna",
+                -18.0135,
+                -70.2510,
+                "Turística",
+                "Basílica neorrenacentista ubicada frente al Paseo Cívico de Tacna",
+                "Paseo Cívico de Tacna",
+            ),
+            (
+                "Arco Parabólico",
+                -18.0133,
+                -70.2512,
+                "Turística",
+                "Monumento dedicado a los héroes Francisco Bolognesi y Miguel Grau",
+                "Paseo Cívico de Tacna",
+            ),
+            (
+                "Pileta Ornamental",
+                -18.0138,
+                -70.2511,
+                "Turística",
+                "Fuente ornamental de hierro ubicada en el centro del Paseo Cívico",
+                "Paseo Cívico de Tacna",
+            ),
+            (
+                "Casa Zela",
+                -18.0111,
+                -70.2484,
+                "Turística",
+                "Casa histórica vinculada al prócer Francisco Antonio de Zela",
+                "Calle Zela",
+            ),
+            (
+                "Teatro Municipal",
+                -18.0124,
+                -70.2493,
+                "Turística",
+                "Teatro histórico del centro de Tacna",
+                "Calle 2 de Mayo",
+            ),
+            (
+                "Mercado Grau",
+                -18.0147,
+                -70.2550,
+                "Comercial",
+                "Mercado tradicional con puestos de abastos y productos locales",
+                "Av. Coronel Mendoza",
+            ),
+            (
+                "Parque de la Locomotora",
+                -18.0113,
+                -70.2560,
+                "Turística",
+                "Espacio público que conserva una locomotora histórica de Tacna",
+                "Av. Grau",
+            ),
+            (
+                "Estadio Jorge Basadre",
+                -18.0167,
+                -70.2489,
+                "Deportiva",
+                "Principal recinto deportivo de la ciudad de Tacna",
+                "Av. Augusto B. Leguía",
+            ),
         ]
 
         poi_map = {}
@@ -138,80 +202,124 @@ def seed_data():
             db.refresh(demo_user)
 
         # 4. Sembrar rutas de ejemplo enlazadas mediante la tabla intermedia route_points
-        cat_comercial = category_map.get("Comercial")
-        route_1 = (
-            db.query(Route)
-            .filter_by(title="Ruta 1 - Centro", creator_id=demo_user.id)
-            .first()
-        )
-        if not route_1:
-            route_1 = Route(
-                title="Ruta 1 - Centro",
-                start="Mercado Central",
-                destination="Paseo Cívico",
-                description="Del Mercado Central al Paseo Cívico, por Av. Bolognesi.",
-                fare=2.0,
-                distance_km=2.4,
-                duration_min=12,
-                rating=5.0,
-                category_id=cat_comercial.id if cat_comercial else 1,
-                creator_id=demo_user.id,
+        default_routes = [
+            (
+                "Ruta 1 - Centro",
+                "Del Mercado Central al Paseo Cívico, por Av. Bolognesi.",
+                2.0,
+                2.4,
+                12,
+                "Comercial",
+                ["Mercado Central", "Av. Bolognesi", "Paseo Cívico"],
+                5.0,
+            ),
+            (
+                "Circuito Histórico",
+                "Recorrido histórico compartiendo Av. Bolognesi y Paseo Cívico.",
+                2.5,
+                6.8,
+                24,
+                "Turística",
+                ["Alto de la Alianza", "Av. Bolognesi", "Paseo Cívico", "Plaza Zela"],
+                4.8,
+            ),
+            (
+                "Ruta Cultural del Centro",
+                "Visita los principales monumentos y espacios culturales del centro de Tacna.",
+                0.0,
+                2.6,
+                35,
+                "Turística",
+                [
+                    "Casa Zela",
+                    "Teatro Municipal",
+                    "Catedral de Tacna",
+                    "Arco Parabólico",
+                    "Museo Ferroviario",
+                ],
+                4.9,
+            ),
+            (
+                "Ruta de Mercados",
+                "Recorrido por mercados tradicionales y el eje comercial de la ciudad.",
+                1.5,
+                3.1,
+                18,
+                "Comercial",
+                ["Mercado Central", "Mercado Grau", "Av. Bolognesi", "Paseo Cívico"],
+                4.6,
+            ),
+            (
+                "Paseo de la Locomotora al Centro",
+                "Conecta el parque de la locomotora con los atractivos del centro histórico.",
+                1.5,
+                2.8,
+                16,
+                "Turística",
+                ["Parque de la Locomotora", "Museo Ferroviario", "Av. Bolognesi", "Paseo Cívico"],
+                4.7,
+            ),
+            (
+                "Ruta Deportiva Jorge Basadre",
+                "Recorrido urbano para llegar al principal recinto deportivo de Tacna.",
+                1.5,
+                3.5,
+                20,
+                "Deportiva",
+                ["Paseo Cívico", "Av. Bolognesi", "Estadio Jorge Basadre"],
+                4.5,
+            ),
+        ]
+
+        demo_routes = []
+        for (
+            title,
+            description,
+            fare,
+            distance,
+            duration,
+            cat_name,
+            stops,
+            rating,
+        ) in default_routes:
+            route = (
+                db.query(Route)
+                .filter_by(title=title, creator_id=demo_user.id)
+                .first()
             )
-            db.add(route_1)
-            db.commit()
-            db.refresh(route_1)
-
-        if db.query(RoutePoint).filter_by(route_id=route_1.id).count() == 0:
-            for idx, stop_name in enumerate(["Mercado Central", "Av. Bolognesi", "Paseo Cívico"]):
-                db.add(
-                    RoutePoint(
-                        route_id=route_1.id,
-                        poi_id=poi_map[stop_name].id,
-                        order=idx,
-                    )
+            category = category_map[cat_name]
+            if not route:
+                route = Route(
+                    title=title,
+                    start=stops[0],
+                    destination=stops[-1],
+                    description=description,
+                    fare=fare,
+                    distance_km=distance,
+                    duration_min=duration,
+                    rating=rating,
+                    category_id=category.id,
+                    creator_id=demo_user.id,
                 )
-            db.commit()
+                db.add(route)
+                db.flush()
 
-        cat_turistica = category_map.get("Turística")
-        route_2 = (
-            db.query(Route)
-            .filter_by(title="Circuito Histórico", creator_id=demo_user.id)
-            .first()
-        )
-        if not route_2:
-            route_2 = Route(
-                title="Circuito Histórico",
-                start="Alto de la Alianza",
-                destination="Plaza Zela",
-                description="Recorrido histórico compartiendo Av. Bolognesi y Paseo Cívico.",
-                fare=2.5,
-                distance_km=6.8,
-                duration_min=24,
-                rating=4.8,
-                category_id=cat_turistica.id if cat_turistica else 1,
-                creator_id=demo_user.id,
-            )
-            db.add(route_2)
-            db.commit()
-            db.refresh(route_2)
-
-        if db.query(RoutePoint).filter_by(route_id=route_2.id).count() == 0:
-            for idx, stop_name in enumerate(
-                ["Alto de la Alianza", "Av. Bolognesi", "Paseo Cívico", "Plaza Zela"]
-            ):
-                db.add(
-                    RoutePoint(
-                        route_id=route_2.id,
-                        poi_id=poi_map[stop_name].id,
-                        order=idx,
+            if db.query(RoutePoint).filter_by(route_id=route.id).count() == 0:
+                for idx, stop_name in enumerate(stops):
+                    db.add(
+                        RoutePoint(
+                            route_id=route.id,
+                            poi_id=poi_map[stop_name].id,
+                            order=idx,
+                        )
                     )
-                )
-            db.commit()
+            demo_routes.append(route)
+        db.commit()
 
         # 5. Agregar likes y rutas guardadas de ejemplo sin duplicar registros
         likes_added = 0
         saves_added = 0
-        for route in (route_1, route_2):
+        for route in demo_routes:
             existing_like = (
                 db.query(RouteLike)
                 .filter_by(user_id=demo_user.id, route_id=route.id)
