@@ -1,24 +1,22 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
 from core.config import settings
-from api.v1.routes import user_routes, category_routes, route_routes, social_routes, poi_routes
+from api.v1.routes import accounts, publications, interactions, administration
 
-app = FastAPI(title="TacnaGo API", version="1.0.0")
-
-app.add_middleware(
-    CORSMiddleware,
+app = FastAPI(title="Tacna GO", version="2.0")
+app.add_middleware(CORSMiddleware,
     allow_origins=[origin.strip() for origin in settings.CORS_ORIGINS.split(",") if origin.strip()],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+    allow_methods=["GET","POST","PUT","PATCH","DELETE","OPTIONS"],
+    allow_headers=["Authorization","Content-Type"])
+for router in (accounts.router,publications.router,interactions.router,administration.router):
+    app.include_router(router,prefix="/api/v1")
 
-app.include_router(user_routes.router, prefix="/api/v1/users", tags=["Usuarios"])
-app.include_router(category_routes.router, prefix="/api/v1/categories", tags=["Categorías"])
-app.include_router(poi_routes.router, prefix="/api/v1/pois", tags=["POIs"])
-app.include_router(route_routes.router, prefix="/api/v1/routes", tags=["Rutas"])
-app.include_router(social_routes.router, prefix="/api/v1", tags=["Social y Comunidad"])
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request, error):
+    return JSONResponse(status_code=422,content={"detail":[{"loc":e["loc"],"msg":e["msg"]} for e in error.errors()]})
 
 @app.get("/")
-def read_root():
-    return {"message": "TacnaGo API funcionando correctamente"}
+def health():
+    return {"message":"Tacna GO API"}
